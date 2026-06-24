@@ -4,24 +4,27 @@ from pathlib import Path
 REPORT = Path("/app/report.json")
 
 
-def load_report():
-    """Load report.json, failing the test if it is missing, empty, or invalid JSON."""
+def report():
+    """Parse and return report.json (raises if it is absent or not valid JSON)."""
+    return json.loads(REPORT.read_text())
+
+
+def test_report_is_json_object():
+    """Criterion 1: /app/report.json exists and is a single valid JSON object."""
     assert REPORT.exists(), "no /app/report.json found"
-    assert REPORT.stat().st_size > 0, "report.json is empty"
-    with REPORT.open() as f:
-        return json.load(f)  # invalid JSON -> raises -> test fails
+    assert isinstance(report(), dict), "report.json is not a single JSON object"
 
 
 def test_total_requests():
-    """6 request lines in the access log."""
-    assert load_report()["total_requests"] == 6
+    """Criterion 2: total_requests equals the number of request lines (6)."""
+    assert report()["total_requests"] == 6
 
 
 def test_unique_ips():
-    """3 distinct client IPs: 192.168.0.1, 192.168.0.2, 10.0.0.5."""
-    assert load_report()["unique_ips"] == 3
+    """Criterion 3: unique_ips equals the number of distinct client IPs (3)."""
+    assert report()["unique_ips"] == 3
 
 
 def test_top_path():
-    """/index.html is requested 3 times, more than any other path."""
-    assert load_report()["top_path"] == "/index.html"
+    """Criterion 4: top_path is the most frequently requested path (/index.html)."""
+    assert report()["top_path"] == "/index.html"
